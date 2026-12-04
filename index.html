@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Food Chemistry Quiz Bowl</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800;900&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a classroom game show, lively but readable from the back row
+   IDEA a periodic table chalked on the board: each topic is an element group, each question an element square
+   PICTURE the board of element tiles; in play, a big countdown dial on the topic's own colour panel
+   COLOUR chalkboard ground, chalk ink, six topic colours (citrus, beet, basil, olive oil, cornflower, lavender)
+   TYPE Archivo 800/900 display + Atkinson Hyperlegible text
+   LAYOUT laptop: title row, score chips, six tile columns; phone: chips and columns wrap to two */
+:root{color-scheme:dark;--bg:#17221e;--panel:#21302a;--line:#3a4b44;--ink:#f4f1e6;--mut:#a9b7af;--dk:#13201a;--good:#5fd38a;--bad:#ff7a7a;--hot:#ffd84d}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 'Atkinson Hyperlegible',system-ui,sans-serif;overflow-x:clip}
+body.lock{overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.wrap{max-width:1600px;margin:0 auto;padding:0 max(3vw,16px)}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;padding-top:18px}
+h1{font:900 clamp(26px,3.2vw,40px)/1.05 Archivo,system-ui,sans-serif;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h1 small{display:block;font:600 15px/1.4 'Atkinson Hyperlegible',sans-serif;letter-spacing:0;color:var(--mut);margin-top:4px}
+.tools{display:flex;flex-wrap:wrap;gap:8px}
+.b{min-height:46px;padding:0 16px;border-radius:12px;border:2px solid var(--line);background:var(--panel);font-weight:700;font-size:16px}
+.b:hover{border-color:var(--mut)}
+.b.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.b.warn{border-color:var(--bad);color:var(--bad)}
+.b[disabled]{opacity:.4;cursor:not-allowed}
+.b[hidden]{display:none}
+.scores{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:16px 10px;margin-top:22px}
+.chip{position:relative;background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:8px 10px 10px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 8px}
+.chip.turn{border-color:var(--hot);box-shadow:0 0 0 2px var(--hot)}
+.cn{grid-column:1/-1;display:flex;align-items:center;gap:8px;background:none;border:0;padding:0;text-align:left;min-height:34px}
+.g{flex:none;font:800 13px/1 Archivo,sans-serif;background:var(--ink);color:var(--bg);border-radius:6px;padding:4px 6px}
+.nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.pick{position:absolute;top:-12px;right:10px;font-size:13px;font-weight:700;color:var(--dk);background:var(--hot);border-radius:99px;padding:1px 9px}
+.sc{font:900 38px/1 Archivo,sans-serif;font-variant-numeric:tabular-nums}
+.adj{display:flex;gap:6px}
+.adj button{width:44px;height:44px;border-radius:10px;border:2px solid var(--line);background:var(--bg);font-size:22px;font-weight:700;line-height:1}
+.rules{color:var(--mut);font-size:15px;margin:14px 0 0}
+.board{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:16px;padding-block:14px 32px}
+.elh{background:var(--c);color:var(--dk);border-radius:12px 12px 4px 4px;padding:8px 12px 10px;display:grid;grid-template-columns:auto 1fr;grid-template-areas:"sym cnt" "nm nm";gap:0 8px}
+.sym{grid-area:sym;font:900 46px/1 Archivo,sans-serif;letter-spacing:-.03em}
+.cnt{grid-area:cnt;justify-self:end;font-weight:700;font-size:14px;white-space:nowrap}
+.cname{grid-area:nm;font-weight:700;font-size:15px;line-height:1.25;margin-top:4px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;margin-top:6px}
+.tile{aspect-ratio:1;border:0;border-radius:8px;background:var(--c);color:var(--dk);font:800 clamp(17px,1.5vw,22px)/1 Archivo,sans-serif;display:grid;place-items:center;padding:0;transition:transform .12s}
+.tile:hover{transform:translateY(-2px)}
+.tile.used{background:transparent;border:2px dashed color-mix(in srgb,var(--c) 45%,transparent);display:flex;flex-direction:column;justify-content:center;gap:2px;font-size:13px;color:var(--mut)}
+.tile.used span{text-decoration:line-through;opacity:.6}
+.tile.used em{font-style:normal;font-weight:800;color:var(--c)}
+.qv{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;grid-template-columns:minmax(230px,24%) minmax(0,1fr);overflow:auto}
+.qv[hidden],.dlg[hidden]{display:none}
+.qside{background:var(--c);color:var(--dk);padding:clamp(16px,3vh,32px) clamp(16px,2vw,28px);display:flex;flex-direction:column;gap:clamp(10px,2.4vh,22px)}
+.el{display:grid;grid-template-columns:auto 1fr;gap:0 12px;align-items:end}
+.el b{font:900 clamp(48px,7vh,72px)/.9 Archivo,sans-serif;letter-spacing:-.03em;grid-row:1/3}
+.el span{font-weight:700;line-height:1.25}
+.el i{font-style:normal;font:800 18px/1 Archivo,sans-serif}
+.dial{position:relative;width:min(100%,260px,34vh);aspect-ratio:1;margin-inline:auto}
+.dial svg{position:absolute;inset:0;width:100%;height:100%}
+.trk{fill:none;stroke:color-mix(in srgb,var(--dk) 18%,transparent);stroke-width:16}
+.arc{fill:none;stroke:var(--dk);stroke-width:16;stroke-linecap:round;transform:rotate(-90deg);transform-origin:100px 100px}
+.face{fill:transparent}
+.dial.low .face{fill:var(--dk)}
+.dnum{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.dnum b{font:900 clamp(48px,9vh,88px)/1 Archivo,sans-serif;font-variant-numeric:tabular-nums}
+.dnum span{font-size:14px;font-weight:700}
+.dial.low .dnum{color:var(--c)}
+.ladder{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.ladder li{display:flex;justify-content:space-between;gap:8px;border:2px solid color-mix(in srgb,var(--dk) 30%,transparent);border-radius:10px;padding:7px 12px;font-weight:700}
+.ladder li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ladder li b{white-space:nowrap}
+.ladder li.now{background:var(--dk);color:var(--c);border-color:var(--dk)}
+.ladder li.out{text-decoration:line-through;opacity:.55}
+.qmain{padding:clamp(16px,3vh,36px) clamp(16px,3vw,48px);display:flex;flex-direction:column;gap:clamp(10px,2vh,20px);max-width:1400px}
+.who{font:800 clamp(20px,2.2vw,30px)/1.2 Archivo,sans-serif;margin:0}
+.who em{font-style:normal;color:var(--hot)}
+.qtext{font:700 calc(clamp(28px,3.4vw,52px)*var(--k,1))/1.22 'Atkinson Hyperlegible',sans-serif;margin:0;text-wrap:pretty}
+.qtext .eq{display:block;font-weight:400;font-size:.8em;margin-top:6px}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.opt{display:flex;gap:14px;align-items:center;text-align:left;min-height:64px;padding:10px 16px;border-radius:14px;border:3px solid var(--line);background:var(--panel);font-size:calc(clamp(20px,2.2vw,32px)*var(--k,1));line-height:1.25}
+.opt .lt{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font:900 24px/1 Archivo,sans-serif;background:var(--ink);color:var(--bg)}
+.opt:not([disabled]):hover{border-color:var(--mut)}
+.opt.sel{border-color:var(--c);background:color-mix(in srgb,var(--c) 22%,var(--panel))}
+.opt.sel .lt{background:var(--c);color:var(--dk)}
+.opt.bad{opacity:.55;border-color:var(--bad)}
+.opt.bad .tx{text-decoration:line-through}
+.opt.bad .lt{background:var(--bad);color:var(--dk)}
+.opt.good{background:var(--good);border-color:var(--good);color:var(--dk);opacity:1}
+.opt.good .lt{background:var(--dk);color:var(--good)}
+.opt[disabled]{cursor:default}
+.status{min-height:2.5em;font-weight:700;font-size:clamp(18px,1.9vw,26px);line-height:1.25;margin:0}
+.status.ok{color:var(--good)}
+.status.no{color:var(--bad)}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+.acts .b{min-height:52px;font-size:17px}
+.keys{font-size:14px;color:var(--mut);margin:auto 0 0}
+.dlg{position:fixed;inset:0;z-index:30;background:rgba(4,9,7,.72);display:grid;place-items:center;padding:16px}
+.dbox{background:var(--panel);border:2px solid var(--line);border-radius:16px;width:min(780px,100%);max-height:90vh;overflow:auto;padding:20px clamp(16px,3vw,28px)}
+.dbox h2{font:900 30px/1.1 Archivo,sans-serif;letter-spacing:-.02em;margin:0 0 12px}
+.dbox h3{font:800 20px/1.2 Archivo,sans-serif;margin:22px 0 8px;color:var(--c)}
+.small{font-size:15px;color:var(--mut)}
+.trow{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.trow input{flex:1}
+input[type=text],input[type=number]{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.trow button{width:44px;height:44px;border-radius:10px;border:2px solid var(--line);background:var(--bg);font-size:20px}
+.grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}
+.grid4 label{display:grid;gap:4px;font-weight:700;font-size:15px}
+.chk{display:flex;gap:10px;align-items:center;font-weight:700;margin:8px 0;min-height:44px}
+.chk input{width:22px;height:22px}
+.dacts{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.kq{list-style:none;border-top:1px solid var(--line);padding:10px 0}
+.kq p{margin:0 0 6px}
+.kq .tag{font-style:normal;font-size:13px;font-weight:700;color:var(--dk);background:var(--hot);border-radius:99px;padding:1px 8px;margin-left:6px;white-space:nowrap}
+.kopts{display:grid;gap:4px}
+.kopts button{text-align:left;background:none;border:1px solid transparent;border-radius:8px;padding:6px 8px;font-size:15px;color:var(--mut)}
+.kopts button:hover{border-color:var(--line)}
+.kopts button.ka{color:var(--dk);background:var(--good);font-weight:700}
+ol.kl{padding:0;margin:0}
+.st{display:grid;grid-template-columns:2em minmax(0,11em) minmax(0,1fr) 3.5em;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.st .r{font:900 24px Archivo,sans-serif}
+.st .bar{height:22px;border-radius:6px;background:var(--hot)}
+.st .v{font:900 24px Archivo,sans-serif;text-align:right;font-variant-numeric:tabular-nums}
+.st.first .r,.st.first .n{color:var(--hot)}
+@media(max-width:900px){.opts{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){
+.qv{grid-template-columns:minmax(0,1fr);align-content:start}
+.qside{display:grid;grid-template-columns:minmax(0,1fr) 120px;align-items:center;gap:10px 16px}
+.dial{width:120px;grid-row:1/3;grid-column:2}
+.dnum b{font-size:40px}
+.dnum span{display:none}
+.ladder{grid-column:1}
+.el b{font-size:44px}
+}
+@media(prefers-reduced-motion:reduce){.tile{transition:none}.tile:hover{transform:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Food Chemistry Quiz Bowl<small id="sub">90 questions in 6 topics, from your quizzes and slides</small></h1>
+    <nav class="tools" aria-label="Host tools">
+      <button class="b" id="bKey">Answer key</button>
+      <button class="b" id="bSet">Groups &amp; settings</button>
+      <button class="b" id="bEnd">Final scores</button>
+      <button class="b" id="bFull">Full screen</button>
+    </nav>
+  </header>
+  <section class="scores" id="scores" aria-label="Scores"></section>
+  <p class="rules" id="rules"></p>
+  <main class="board" id="board"></main>
+</div>
+
+<div class="qv" id="qv" hidden role="dialog" aria-modal="true" aria-labelledby="qText">
+  <aside class="qside">
+    <div class="el"><b id="qSym"></b><span id="qCat"></span><i id="qNo"></i></div>
+    <div class="dial" id="dial">
+      <svg viewBox="0 0 200 200" aria-hidden="true"><circle class="face" cx="100" cy="100" r="78"/><circle class="trk" cx="100" cy="100" r="88"/><circle class="arc" id="arc" cx="100" cy="100" r="88"/></svg>
+      <div class="dnum" aria-live="off"><b id="tNum">60</b><span>seconds</span></div>
+    </div>
+    <ol class="ladder" id="ladder" aria-label="Answer order"></ol>
+  </aside>
+  <section class="qmain">
+    <p class="who" id="who"></p>
+    <h2 class="qtext" id="qText"></h2>
+    <div class="opts" id="opts"></div>
+    <p class="status" id="status" aria-live="polite"></p>
+    <div class="acts">
+      <button class="b pri" id="bTimer">Start timer</button>
+      <button class="b pri" id="bCheck">Check answer</button>
+      <button class="b pri" id="bPass">Pass</button>
+      <button class="b" id="bShow">Show answer</button>
+      <button class="b" id="bRestore">Put back on board</button>
+      <button class="b" id="bClose">Back to board</button>
+    </div>
+    <p class="keys">Keys: A–D or 1–4 choose the group's answer · Space start or pause · Enter check · Esc back to board</p>
+  </section>
+</div>
+
+<div class="dlg" id="dlg" hidden><div class="dbox" id="dbox" role="dialog" aria-modal="true"></div></div>
+
+<script>
+{
+/* [question, options separated by |, index of correct option, 1 = key from your slide notes / 0 = key added by Claude] */
+const CATS=[
+{id:'pr',sym:'Pr',name:'Proteins',c:'#7fb0ff',qs:[
+['A beverage contains a protein with an isoelectric point (pI) of 4.5. At which pH would you expect the lowest solubility?','pH 3.0|pH 4.5|pH 6.0|pH 8.0',1,0],
+['In a simple protein system, adding a little salt increases solubility, but adding much more salt decreases it. Which explanation best matches this observation?','Low salt promotes hydration; high salt competes for water|Low salt causes aggregation; high salt restores hydration|Both salt levels improve hydration to the same extent|Both salt levels reduce solubility to the same extent',0,0],
+['After severe heating, a protein mixture develops coarse aggregates and releases water. Which explanation best accounts for the water loss?','Heating always increases protein hydration|Coarse aggregation reduces the structure’s ability to retain water|Unfolding prevents further protein-protein interactions|Aggregation makes every protein molecule more soluble',1,0],
+['A gelatin dessert melts when gently warmed, but a cooked egg remains set under ordinary reheating. Which classification best explains the difference?','Both gels are thermally reversible|Both gels are thermally irreversible|Gelatin is reversible; the egg gel is irreversible|Gelatin is irreversible; the egg gel is reversible',2,0],
+['A tofu producer adds calcium chloride to soy milk to help it set. What role does calcium play in protein network formation?','It breaks proteins into individual amino acids|It increases repulsion between all protein molecules|It promotes links between negatively charged protein groups|It coats air bubbles with a stabilizing protein film',2,0],
+['A manufacturer uses transglutaminase to bind protein pieces together at room temperature. What is the enzyme’s main action?','It hydrolyzes most protein chains into short peptides|It forms crosslinks involving glutamine and lysine|It creates protein crosslinks through heating alone|It links proteins through calcium-ion bridges',1,0],
+['A dressing contains oil droplets dispersed in water. How can an amphiphilic protein help keep the droplets from merging?','It forms a film at the oil-water interface|It stays only in the water, away from the oil droplets|It converts the oil droplets into air bubbles|It makes oil and water a single miscible liquid',0,0],
+['A controlled heat treatment partially unfolds a protein without causing precipitation. Why might this improve its performance in an oil-in-water emulsion?','Complete insolubility helps it move rapidly through water|Greater flexibility and a higher proportion of hydrophobic regions increase its attraction to oil|Removal of hydrophobic regions increases its attraction to water|Loss of surface activity prevents oil droplets from merging',1,0],
+['A protein stabilizes oil droplets well in a dressing. A developer wants to use it in a whipped topping. Which conclusion is most appropriate?','It will work equally well because both products contain water|It will work equally well if the protein amount is unchanged|Its foaming performance can be predicted from nutrition facts|Its foaming performance should be tested separately',3,0],
+['A protein remains soluble as its pH approaches its pI, and a foam made from it becomes more stable. Which explanation best matches the lecture?','Reduced repulsion allows closer protein association in the film|Complete precipitation creates a flexible interfacial film|Greater net charge increases repulsion within the film|Foam stability always follows the same pH pattern as emulsions',0,0],
+['A baker wants egg whites to whip efficiently and then form a stable meringue. Which strategy best fits the effects of sugar described in the lecture?','Add all the sugar before whipping begins|Omit sugar because it reduces foam stability|Add oil before whipping to improve air incorporation|Begin whipping, then add sugar gradually as foam develops',3,0],
+['A student gets egg yolk into egg whites and finds that the mixture whips poorly. Which explanation best matches the lecture?','Yolk lipids interfere with the protein film around air bubbles|Yolk lipids form a stronger film than egg-white proteins|Yolk lipids crosslink egg-white proteins into a firm gel|Yolk lipids make every protein fully insoluble',0,0],
+['Two products receive the same amount of an aroma compound, but the protein-rich product releases less aroma under the same test conditions. Which protein property could help explain this?','Holding water inside a three-dimensional network|Stabilizing air bubbles through interfacial films|Binding flavor compounds through non-covalent interactions|Preventing all flavor compounds from leaving the food',2,0],
+['After a whey beverage is heated, a protein loses biological activity, but its polypeptide-chain length does not change. What is the best explanation?','The protein was denatured without cleavage of peptide bonds|The protein was hydrolyzed completely into amino acids|The amino-acid sequence was replaced by carbohydrate|No structural change occurred because chain length was unchanged',0,0],
+['While egg whites are whipped, proteins move to newly formed air bubbles and change conformation. Which mechanism best explains this change?','Proteins adsorb and partially unfold at the air-water interface created during whipping|Whipping hydrolyzes every peptide bond|Air converts fibrous proteins into carbohydrates|The proteins reach their isoelectric point automatically',0,0],
+['An acidified protein beverage develops sediment when its pH approaches the protein’s isoelectric point. What is the best explanation?','The protein reaches its maximum net charge and repels neighboring molecules|Peptide bonds are immediately cleaved at the isoelectric point|Every protein becomes completely unfolded at this pH|Net charge and repulsion decrease, so solubility is often minimal and aggregation becomes more likely',3,0],
+['A small amount of salt is added to a solution of a hydrophilic protein, and its solubility increases. Which explanation best matches the lecture conditions?','Salt cleaves peptide bonds and produces smaller proteins|At low ionic strength, ions interact with surface charges and may stabilize the protein in solution|All salt concentrations remove water from proteins|Salt converts hydrophobic residues into charged residues',1,0],
+['A protein ingredient is placed in a highly concentrated salt solution, and its solubility decreases. What is the most likely cause?','Salt converts the protein into a lipid|Salt restores every protein to its native state|Salt ions compete for water, dehydrate the protein, and favor protein-protein association|Salt forms new peptide bonds between all amino acids',2,0]]},
+{id:'en',sym:'En',name:'Enzymes',c:'#b9a2ff',qs:[
+['A food processor adds an enzyme to a reversible reaction while keeping temperature, pH, and starting composition unchanged. Which feature should the enzyme change?','The equilibrium ratio of products to substrates|The time needed to approach equilibrium|The overall energy change of the reaction|The direction favored at equilibrium',1,0],
+['A starch processor doubles the concentration of active amylase. Substrate is abundant, mixing is adequate, and temperature and pH stay constant. What should happen to the initial reaction rate?','It should decrease to about half|It should stay about the same|It should increase to about twice the original rate|It should increase to about four times the original rate',2,0],
+['An enzyme that causes an unwanted change in a fruit sauce works best at pH 6 and shows much lower activity at pH 3. If the sauce is adjusted from pH 6 to pH 3, what is the most likely immediate effect?','The enzyme reaction slows because the pH is farther from its optimum|The enzyme reaction speeds up because all enzymes prefer acidic foods|The amount of enzyme doubles because acid supplies more enzyme|The reaction reaches equilibrium faster because pH has no effect on enzymes',0,0],
+['An enzyme is still present in a dry food ingredient, but its reaction becomes much faster after the ingredient is rehydrated. What best explains this change?','Water increases the number of enzyme molecules present|Water permanently changes every enzyme into its active form|Greater water availability improves mobility and contact between enzyme and substrate|Greater water availability removes the need for a suitable pH and temperature',2,0],
+['In a well-mixed starch hydrolysis system, the enzyme is already working near <i>V</i><sub>max</sub>. The processor adds more substrate while keeping active enzyme concentration unchanged. Why does the initial reaction rate increase very little?','Most active sites are already occupied by substrate|The added substrate permanently inactivates all enzymes|The enzyme has shifted the reaction equilibrium|The enzyme molecules have been consumed as products',0,0],
+['An enzyme preparation has <i>V</i><sub>max</sub> = 80 μmol/min and <i>K</i><sub>m</sub> = 4 mM. At an initial substrate concentration of 12 mM, what is the initial reaction rate?<span class="eq">v<sub>0</sub> = <i>V</i><sub>max</sub>[S] / (<i>K</i><sub>m</sub> + [S])</span>','20 μmol/min|40 μmol/min|80 μmol/min|60 μmol/min',3,0],
+['Two amylase preparations follow Michaelis-Menten kinetics and have the same <i>V</i><sub>max</sub>. Preparation A has <i>K</i><sub>m</sub> = 1 mM; preparation B has <i>K</i><sub>m</sub> = 5 mM. At a substrate concentration of 1 mM under identical conditions, which works faster?','Preparation B because its K<sub>m</sub> is higher|Preparation A because its initial velocity reaches half of V<sub>max</sub> at this substrate concentration|Both work at the same rate because their V<sub>max</sub> values are equal|Neither works because substrate concentration must exceed K<sub>m</sub>',1,0],
+['In a model food processing reaction, a reversible inhibitor competes with substrate for the enzyme active site. With enzyme concentration fixed, which change can reduce the inhibitor’s effect on the initial rate?','Lowering substrate concentration|Adding more of the same inhibitor|Removing active enzyme from the mixture|Increasing substrate concentration sufficiently',3,0],
+['An enzyme tested with and without an inhibitor gives two straight lines on a Lineweaver-Burk plot. The y-intercept stays the same, while the negative x-intercept moves closer to zero. What changes are indicated?','V<sub>max</sub> decreases and K<sub>m</sub> stays the same|V<sub>max</sub> stays the same and K<sub>m</sub> increases|V<sub>max</sub> increases and K<sub>m</sub> decreases|V<sub>max</sub> stays the same and K<sub>m</sub> decreases',1,0],
+['A food enzyme is affected by a pure noncompetitive inhibitor. Active enzyme dose and all other conditions are fixed. Which prediction is most appropriate?','V<sub>max</sub> increases and K<sub>m</sub> remains unchanged|V<sub>max</sub> is unchanged and K<sub>m</sub> increases|V<sub>max</sub> decreases and adding substrate cannot restore the original V<sub>max</sub>|V<sub>max</sub> is unchanged and adding substrate removes every inhibitor molecule',2,0],
+['An inhibitor forms stable covalent bonds with a food processing enzyme. Removing free inhibitor from the mixture does not restore activity. What best explains the result?','The enzyme has been irreversibly inactivated|The enzyme is temporarily competing with excess substrate|The enzyme is intact but has simply run out of inhibitor|The enzyme has shifted the equilibrium toward substrate',0,0],
+['A starch-thickened sauce becomes much thinner after treatment with an enzyme that cuts internal α-1,4 glycosidic bonds. Which mechanism best explains this result?','Starch retrogradation builds a stronger network during cooling|α-amylase breaks starch chains and reduces paste viscosity|Calcium crosslinks pectin and increases tissue firmness|Protein aggregation forms a stronger gel network',1,0],
+['A syrup processor treats amylopectin with β-amylase. Maltose is released, but branched material remains. Which explanation best accounts for the remaining material?','β-amylase acts only on peptide bonds|β-amylase forms new branches as fast as it removes them|β-amylase removes only α-1,6 branch linkages|β-amylase cannot hydrolyze the α-1,6 branch linkages',3,0],
+['Treatment 1 applies pectin methylesterase to fruit with sufficient available calcium. Treatment 2 applies polygalacturonase to a comparable fruit sample. Which texture outcome is most consistent with their actions?','Both treatments strengthen the pectin backbone by the same mechanism|Treatment 1 breaks the pectin backbone while treatment 2 forms calcium bridges|Treatment 1 can increase firmness while treatment 2 promotes softening|Both treatments remove methyl ester groups without breaking the pectin backbone',2,0],
+['A gelatin dessert fails to set when fresh pineapple is added. The same recipe sets after the pineapple is heated enough to inactivate bromelain and then cooled. What is the best explanation?','Active bromelain breaks down gelatin proteins needed for the gel network|Pineapple acidity is the only factor that determines whether gelatin sets|Bromelain strengthens the gel by creating additional protein crosslinks|Cooling permanently denatures bromelain before the dessert is mixed',0,0],
+['A meat processor uses a papain-based tenderizer. Increasing the dose greatly and leaving it on the meat too long produces an undesirably mushy texture. What most likely caused the problem?','Increased protein crosslinking formed a stronger elastic network|Enzyme activity stopped before the structural proteins were altered|Protein aggregation increased the strength of the meat structure|Excessive proteolysis weakened the meat protein structure',3,0],
+['A cheesemaker wants one enzyme for milk coagulation and another for releasing free fatty acids during ripening. Which pair matches those goals in that order?','Lipase followed by chymosin|Chymosin followed by lipase|Amylase followed by polygalacturonase|Polyphenol oxidase followed by bromelain',1,0],
+['A flour processor values lipoxygenase-related bleaching, while another processor wants to limit lipoxygenase because of oxidative off-flavors. Which explanation best reconciles these goals?','Its oxidation reactions can improve one quality attribute while damaging another|Its main action is to hydrolyze triglycerides into free fatty acids|Its oxidation reactions always improve flavor and nutritional quality|Its main action is to hydrolyze starch into maltose',0,0],
+['A processor reduces oxygen exposure around freshly cut apple slices. Why can this slow enzymatic browning?','Oxygen normally prevents quinones from forming|Removing oxygen necessarily destroys all polyphenol oxidase molecules|Oxygen is required for the oxidation reactions catalyzed by polyphenol oxidase|Removing oxygen converts all brown pigments back into phenols',2,0],
+['Pectin methyl-esterase hydrolyses the:','Acetyl group of pectin to form low methoxyl pectin and polygalacturonic acid|Methoxyl group of pectin to form high methoxyl pectin and polygalacturonic acid|Methoxyl group of pectin to form low methoxyl pectin and polygalacturonic acid|Methoxyl group of pectin to form low methoxyl pectin and polyguluronic acid',2,1],
+['Lactase catalyzes hydrolysis of ______.','Lactose to glucose and fructose|Lactic acid to glucose and galactic acid|Galactose to glucose and lactose|Lactose to glucose and galactose',3,1],
+['We can inhibit the action of polyphenol oxidase by:','Blanching, elimination of N₂, copper removal|Blanching, elimination of O₂, zinc removal|Blanching, elimination of O₂, copper removal|Blanching, increase of O₂, zinc removal',2,1]]},
+{id:'li',sym:'Li',name:'Lipids',c:'#f2cf3a',qs:[
+['Triacylglycerols are formed by esterification of:','Glycerol and three fatty acids|Glycerol, two unsaturated fatty acids and one carotenoid|Glycerol and three monosaccharides|Glycerol and three amino acids',0,1],
+['A characteristic of trans-isomers is that:','Fatty acids that can be transformed into glycerol|Can be transformed to polyunsaturated depending on the processing conditions|Hydrogens attached to carbon atoms are on the same side of the double bond|Hydrogens attached to carbon atoms are on either side of the double bond',3,1],
+['Which of the following correctly represents the shorthand designation for a fatty acid with 18 carbons and 2 double bonds?','2:18|18:2|C18:2',1,1],
+['How do sphingolipids differ from phospholipids in their backbone structure?','They contain glycerol instead of sphingosine|They contain sphingosine instead of glycerol|They lack a backbone structure|They contain choline instead of ethanolamine',1,1],
+['What reaction is catalyzed by lipase enzymes?','Hydrolysis of triglycerides to release free fatty acids|Oxidation of fatty acids to alcohols|Esterification of fatty acids|Conversion of proteins to peptides',0,1],
+['Which statement best describes the role of milk lipases in food products?','They produce long-chain fatty acids that cause sour flavors|They release short-chain fatty acids, giving desirable flavor to aged cheeses|They prevent lipid oxidation in milk|They enhance sweetness in fresh dairy products',1,1],
+['Which of the following combinations would make a fat or oil most prone to oxidation?','Low oxygen, saturated fatty acids|High oxygen, unsaturated fatty acids|Low oxygen, high antioxidant content|No oxygen, saturated fatty acids',1,1],
+['How do transition metals accelerate lipid oxidation?','By increasing antioxidant activity|By generating free radicals that initiate oxidation|By removing oxygen from the system|By stabilizing fatty acid molecules',1,1],
+['What are the primary oxidation products formed during lipid oxidation?','Alcohols|Hydroperoxides (ROOH)|Ketones|Aldehydes',1,1],
+['Why are hydroperoxides (ROOH) considered unstable?','They are highly volatile and evaporate easily|They rapidly decompose into secondary oxidation products|They cannot form radicals|They stabilize other lipids',1,1],
+['What causes off-flavors in oxidized fats and oils?','The presence of antioxidants|The formation of secondary oxidation products such as carbonyl compounds|The presence of saturated fatty acids|High pH and low temperature',1,1],
+['Lipid oxidation has the following stages:','Initiation, propagation, termination|Activation, propagation, termination|Activation, preparation, termination, recovery|Activation, preparation, recovery',0,1],
+['Which of the following compounds can act as photosensitizers (Type I) that initiate lipid oxidation?','Vitamin C, glucose, and starch|Chlorophyll, myoglobin, and riboflavin|Iron, copper, and nickel|Tocopherols and carotenoids',1,1],
+['What happens when a Type I sensitizer absorbs light energy?','It becomes an excited singlet state, then converts to an excited triplet state|It immediately releases oxygen radicals|It reacts only with saturated fatty acids|It stabilizes lipid molecules',0,1],
+['What is the main effect when the excited triplet state reacts with unsaturated fatty acids?','Formation of alcohols and aldehydes|Hydrogen abstraction leading to lipid oxidation and formation of lipid hydroperoxides|Reduction of lipid radicals|Formation of stable fatty acid salts',1,1],
+['How does singlet oxygen oxidation differ from free radical oxidation?','It requires a long induction period|It forms multiple free radicals|It occurs without free radicals and has no induction period|It proceeds only in the absence of oxygen',2,1],
+['In the reaction AH + R· → RH + A·, what does the antioxidant (AH) do?','Donates a hydrogen atom to neutralize the radical|Accepts oxygen to form peroxides|Generates new free radicals|Acts as a metal catalyst',0,1],
+['Hydrogenation is:','Addition of hydrogen to double bonds so we can create margarine|Addition of hydrogen to double bonds so we can create butter|Addition of hydrogen to single bonds so we can create margarine|Addition of hydrogen to single bonds so we can create butter',0,1],
+['Why is interesterification often used instead of partial hydrogenation?','It produces fats high in trans fatty acids|It increases cholesterol levels|It produces shortenings low in trans fatty acids|It decreases the shelf life of fat-based foods',2,1],
+['The occurrence of several different crystal forms for the same lipid compound is called:','Isomerism|Polyisomerism|Polymorphism|Crystal morphism',2,1],
+['The three most common different crystal forms of lipids are:','α, β′, and β|α, β, and γ|α, β′, and γ′|α, γ, and α′',0,1],
+['The shape of triacylglycerols in the solid phase compares to a:','Tuning fork or chair|Tuning fork or boat|Plate and egg box|Plate and spear',0,1]]},
+{id:'vm',sym:'Vm',name:'Vitamins & minerals',c:'#f5a23a',qs:[
+['Which isomer of vitamin A exhibits approximately 75% of the biological activity of the all-trans form?','13-cis-retinol|9-cis-retinol|11-cis-retinol|13-cis-retinoic acid',0,1],
+['Which factor does not significantly degrade vitamin A during processing?','Oxygen exposure|Presence of copper|Alkaline conditions|Mineral acids',2,1],
+['Vitamin D₃ (cholecalciferol) is formed in the skin from which precursor under UV light?','Ergosterol|7-dehydrocholesterol|Retinol|Tocopherol',1,1],
+['What is the biologically active form of vitamin D responsible for calcium absorption?','Ergocalciferol|7-dehydrocholesterol|1,25-dihydroxy vitamin D|Cholecalciferol',2,1],
+['The biological activity of vitamin E is most closely associated with:','Formation of N-nitrosamines|Accelerating the oxidation of phenolic compounds|Antioxidant protection against free radicals|Collagen cross-linking',2,1],
+['Which of the following conditions does not favor the stability of vitamin C?','Low pH|Presence of oxygen and metals|Absence of light|Blanching before processing',1,1],
+['Which mineral is essential for hemoglobin synthesis?','Calcium|Iron|Zinc|Copper',1,1],
+['Vitamin C enhances the absorption of which mineral?','Calcium|Phosphorus|Iron|Zinc',2,1],
+['The lipid-soluble vitamins are:','A, D, E and K|A, D, E and L|A, D, E and B|A, D, E and C',0,1],
+['Vitamin A degrades with a similar mechanism as the:','Oxidative degradation of fatty acids|Hydrolysis of proteins|Enzymatic demethylesterification of pectin|Saturation of double bonds in fatty acids',0,1],
+['Ligands and minerals form complexes termed:','Chelaoates|Cheloates|Cheliceral|Chelates',3,1]]},
+{id:'co',sym:'Co',name:'Colorants',c:'#ee6aa7',qs:[
+['Which colors in plants are primarily due to anthocyanins?','Green to yellow|Red to blue|Brown to black|White to cream',1,1],
+['Anthocyanins are classified as which type of chemical compounds?','Alkaloids|Carotenoids|Planar, aromatic phenolic compounds|Terpenoids',2,1],
+['Anthocyanins are typically soluble in which medium?','Lipids|Water|Alcohol only|None of the above',1,1],
+['In nature, anthocyanins commonly exist as:','Free aglycones|Glycosides|Fatty acid conjugates|Peptides',1,1],
+['What happens to anthocyanins under neutral to alkaline pH conditions?','They become more stable and retain red color|They form quinoidal forms that are less stable and show reduced blue hue intensity|They hydrolyze into stable glycosides|They form insoluble polymers only',1,1],
+['What is the effect of di- and trivalent metals on anthocyanins?','They bleach the pigments|They form complexes that shift the absorption maximum to a higher wavelength (blue-green hues)|They break glycosidic bonds|They promote aglycone formation',1,1],
+['What happens when anthocyanins react with polyphenol oxidase (PPO)?','PPO stabilizes the anthocyanin color|PPO oxidizes o-diphenols to o-benzoquinones, which react with anthocyanins to form oxidized degradation products|PPO hydrolyzes the glycosidic linkages|PPO forms sulfonic acid addition products',1,1],
+['What compound can cause anthocyanins to form a colorless addition product?','Sodium metabisulfite / SO₂|Ascorbic acid|Citric acid|Sodium chloride',0,1],
+['Why is sulfur dioxide (SO₂) sometimes added to juices, wines, or processed foods that contain anthocyanins?','To intensify the red and purple colors of anthocyanins|To form stable polymeric pigments for long-term color retention|To bleach or decolorize pigments for clarity and a consistent, lighter appearance (e.g., in white wines)|To increase the pH and stabilize the blue hue of anthocyanins',2,1],
+['Oxidation of myoglobin results in:','Oxymyoglobin|Metmyoglobin|Denatured myoglobin|Denatured metmyoglobin',1,1],
+['The olive-green colour of green vegetables after blanching is due to the loss of:','Mg|Fe|Ca|Zn',0,1],
+['Porphyrin ring is present in:','Chlorophylls and heme|Flavylium cations and heme|Betalamic acid and chlorophyll|β-carotene and betacyanins',0,1]]},
+{id:'fl',sym:'Fl',name:'Flavor chemistry',c:'#86c95f',qs:[
+['A sweet-tasting molecule is required to satisfy the following conditions:','To have a weak base, an electronegative group and a hydrophobic group|To have a weak acid, an electronegative group and a hydrophobic group|To have a weak acid, a hydroxyl group and a hydrophobic group|To have a weak acid, a hydroxyl group and an amino group',1,1],
+['Bitter-tasting molecules have:','One polar and one non-polar group in their structure|One polar and two non-polar groups in their structure|Two polar and two non-polar groups in their structure|Two non-polar groups in their structure',0,1],
+['Bitter-tasting molecules are structurally diverse, mostly being:','Alkaloids, glycosides, peptides|Glycosides, ketones, acids|Alkaloids, amino acids, aldehydes|Peptides, acids, xanthines',0,1],
+['Quinine tastes:','Sweet|Salty|Bitter|Umami',2,1],
+['Smoke flavours are chemically:','Phenolic compounds|Aldehydes|Terpenes|Pinenes',0,1]]}
+];
+
+const Q={},IDS=[];
+CATS.forEach(c=>c.qs.forEach((r,i)=>{const id=c.id+(i+1);Q[id]={id,cat:c,n:i+1,t:r[0],o:r[1].split('|'),a:r[2],k:r[3]};IDS.push(id)}));
+const TOTAL=IDS.length,L='ABCD',C=2*Math.PI*88,KEY='fcqb-v2';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const def=()=>({v:4,teams:[1,2,3,4].map(i=>({name:'Group '+i,score:0})),turn:0,pts:1,times:[60,30,15,8],sound:true,used:{},keyOver:{}});
+let state=def(),S=null,timer=null,ac=null;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}};
+const ansOf=q=>state.keyOver[q.id]??q.a;
+const tname=i=>state.teams[i]?state.teams[i].name:'Group '+(i+1);
+
+function renderScores(){
+  $('scores').innerHTML=state.teams.map((t,i)=>`<div class="chip${i===state.turn?' turn':''}">
+  <button class="cn" data-turn="${i}" title="Make this group choose next"><span class="g">G${i+1}</span><span class="nm">${esc(t.name)}</span>${i===state.turn?'<span class="pick">Choosing</span>':''}</button>
+  <b class="sc">${t.score}</b><span class="adj"><button data-adj="${i}" data-d="-1" aria-label="Take ${state.pts} from ${esc(t.name)}">−</button><button data-adj="${i}" data-d="1" aria-label="Give ${state.pts} to ${esc(t.name)}">+</button></span></div>`).join('');
+}
+function renderBoard(){
+  const [a,b,c,d]=state.times,left=TOTAL-Object.keys(state.used).length;
+  $('rules').textContent=`Groups take turns picking a topic and a number. Correct within ${a} s earns ${state.pts} point${state.pts===1?'':'s'}. A wrong answer or time-out passes the question to the next group for ${b} s, then to the group after that for ${c} s, then to the last group for ${d} s. ${left} of ${TOTAL} questions left.`;
+  $('board').innerHTML=CATS.map(c=>{
+    const n=c.qs.filter((_,i)=>!state.used[c.id+(i+1)]).length;
+    return `<section class="col" style="--c:${c.c}"><div class="elh"><b class="sym">${c.sym}</b><span class="cnt">${n} left</span><span class="cname">${c.name}</span></div><div class="tiles">${c.qs.map((_,i)=>{
+      const id=c.id+(i+1),u=state.used[id];
+      return u?`<button class="tile used" data-q="${id}" title="Played. Click to review."><span>${i+1}</span><em>${u.by>=0?'G'+(u.by+1):'none'}</em></button>`
+              :`<button class="tile" data-q="${id}" aria-label="${c.name}, question ${i+1}">${i+1}</button>`}).join('')}</div></section>`}).join('');
+}
+const render=()=>{renderScores();renderBoard()};
+
+/* sound */
+function audio(){if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){ac=null}}try{ac&&ac.resume()}catch(e){}}
+function tone(f,d,type,v,at){if(!ac||!state.sound)return;try{const t=ac.currentTime+(at||0),o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(v||.2,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.05)}catch(e){}}
+function snd(k){if(k==='tick')tone(880,.1,'square',.06);if(k==='buzz')tone(150,.8,'sawtooth',.18);if(k==='ok'){tone(660,.16,'triangle',.25);tone(880,.16,'triangle',.25,.13);tone(1320,.35,'triangle',.25,.26)}if(k==='no')tone(200,.4,'square',.1)}
+
+/* question flow */
+function openQ(id){
+  const q=Q[id],u=state.used[id],n=state.teams.length,order=[];
+  for(let k=0;k<Math.min(state.times.length,n);k++)order.push((state.turn+k)%n);
+  const ms=state.times[0]*1000;
+  S={q,order,stage:0,sel:null,wrong:[],status:u?'review':'ready',how:null,left:ms,total:ms,last:null,picker:state.turn,by:u?u.by:null};
+  $('qv').style.setProperty('--c',q.cat.c);
+  $('qSym').textContent=q.cat.sym;$('qCat').textContent=q.cat.name;$('qNo').textContent='No. '+q.n;
+  $('qText').innerHTML=q.t;
+  $('qv').hidden=false;document.body.classList.add('lock');
+  drawQ();fit();$('qv').scrollTop=0;
+  const f=[$('bTimer'),$('bClose')].find(b=>!b.hidden);f&&f.focus({preventScroll:true});
+}
+function drawQ(){
+  if(!S)return;
+  const q=S.q,ans=ansOf(q),st=S.status,g=S.order[S.stage],last=S.stage>=S.order.length-1,shown=st==='done'||st==='review';
+  const who=$('who');
+  if(st==='review')who.textContent=S.by>=0?`Played earlier: ${tname(S.by)} earned the points`:'Played earlier: no group scored';
+  else if(st==='done')who.textContent=S.how==='ok'?`${tname(g)} answered correctly`:'Question closed';
+  else who.innerHTML=`${esc(tname(g))} ${S.stage?'<em>can steal it</em>':'is answering'}`;
+  $('ladder').innerHTML=S.order.map((t,k)=>`<li class="${k<S.stage||(st==='done'&&S.how!=='ok'&&k===S.stage)?'out':k===S.stage&&!shown?'now':''}"><span>${esc(tname(t))}</span><b>${state.times[k]} s</b></li>`).join('');
+  $('opts').innerHTML=q.o.map((o,i)=>{
+    const cls=['opt'];if(S.sel===i)cls.push('sel');if(S.wrong.includes(i))cls.push('bad');if(shown&&i===ans)cls.push('good');
+    const off=shown||st==='wrong'||S.wrong.includes(i);
+    return `<button class="${cls.join(' ')}" data-opt="${i}"${off?' disabled':''}><span class="lt">${L[i]}</span><span class="tx">${o}</span></button>`}).join('');
+  const s=$('status');s.className='status';
+  const nx=S.order[S.stage+1];
+  if(st==='ready')s.textContent='Read the question aloud, then start the timer. Click the option the group calls out, then check it.';
+  else if(st==='running'||st==='paused')s.textContent=S.sel==null?(st==='paused'?'Timer paused.':'Waiting for an answer…'):`${tname(g)} chose ${L[S.sel]}. Check it when they are sure.`;
+  else if(st==='timeup'){s.textContent=`Time’s up for ${tname(g)}. `+(last?'Check a last-second answer, or show the answer.':`Pass it to ${tname(nx)}, or check a last-second answer.`);s.classList.add('no')}
+  else if(st==='wrong'){s.textContent=`Not correct. ${tname(nx)} gets ${state.times[S.stage+1]} seconds to steal it.`;s.classList.add('no')}
+  else if(st==='done'){
+    if(S.how==='ok'){s.textContent=`Correct! +${state.pts} point${state.pts===1?'':'s'} to ${tname(g)}.`;s.classList.add('ok')}
+    else if(S.how==='miss'){s.textContent=`Not correct. No points this time. The answer is ${L[ans]}.`;s.classList.add('no')}
+    else s.textContent=`The answer is ${L[ans]}. No points awarded.`;
+  } else s.textContent=`The answer is ${L[ans]}.`;
+  const live=st==='ready'||st==='running'||st==='paused';
+  const bt=$('bTimer');bt.hidden=!live;bt.textContent=st==='running'?'Pause':st==='paused'?'Resume':`Start ${Math.round(S.total/1000)} s timer`;
+  bt.classList.toggle('pri',st!=='running');
+  const bc=$('bCheck');bc.hidden=!(live||st==='timeup');bc.disabled=S.sel==null;
+  const bp=$('bPass');bp.hidden=!((st==='wrong'||st==='timeup')&&!last);if(!bp.hidden)bp.textContent=`Pass to ${tname(nx)} · ${state.times[S.stage+1]} s`;
+  $('bShow').hidden=shown;
+  $('bRestore').hidden=st!=='review';
+  $('bClose').textContent=shown?'Back to board':'Close without scoring';
+  $('bClose').classList.toggle('pri',shown);
+  paint();
+}
+function fit(){
+  const v=$('qv'),m=document.querySelector('.qmain');let k=1;m.style.setProperty('--k',k);
+  if(v.hidden||innerWidth<=760)return;
+  while(v.scrollHeight>v.clientHeight+1&&k>.55){k=Math.round((k-.04)*100)/100;m.style.setProperty('--k',k)}
+}
+function paint(){
+  const frac=S.total?S.left/S.total:0,shown=S.status==='review';
+  $('arc').style.strokeDasharray=C;$('arc').style.strokeDashoffset=shown?C:C*(1-frac);
+  $('tNum').textContent=shown?'–':Math.ceil(S.left/1000);
+  $('dial').classList.toggle('low',!shown&&S.status!=='done'&&S.left<=10000);
+}
+function tick(){
+  const rem=Math.max(0,S.end-performance.now());S.left=rem;
+  const sec=Math.ceil(rem/1000);if(sec<=5&&sec>0&&sec!==S.last){S.last=sec;snd('tick')}
+  if(rem<=0){halt();S.left=0;S.status='timeup';snd('buzz');drawQ()}else paint();
+}
+function halt(){if(S&&S.status==='running')S.left=Math.max(0,S.end-performance.now());clearInterval(timer);timer=null}
+function startT(){audio();S.end=performance.now()+S.left;S.last=null;S.status='running';clearInterval(timer);timer=setInterval(tick,100);drawQ()}
+function toggleT(){if(!S)return;if(S.status==='running'){halt();S.status='paused';drawQ()}else if(S.status==='ready'||S.status==='paused')startT()}
+function pick(i){if(!S||['done','review','wrong'].includes(S.status)||i>=S.q.o.length||S.wrong.includes(i))return;S.sel=i;drawQ()}
+function finish(by,how){
+  halt();S.status='done';S.how=how;state.used[S.q.id]={by};
+  state.turn=(S.picker+1)%state.teams.length;save();render();
+}
+function check(){
+  if(!S||S.sel==null)return;audio();
+  const g=S.order[S.stage];
+  if(S.sel===ansOf(S.q)){state.teams[g].score+=state.pts;snd('ok');finish(g,'ok')}
+  else{halt();S.wrong.push(S.sel);S.sel=null;snd('no');if(S.stage<S.order.length-1)S.status='wrong';else finish(-1,'miss')}
+  drawQ();
+}
+function pass(){if(!S)return;S.stage++;S.total=S.left=state.times[S.stage]*1000;S.sel=null;startT()}
+function reveal(){if(!S)return;finish(-1,'shown');drawQ()}
+function closeQ(){halt();S=null;$('qv').hidden=true;document.body.classList.remove('lock');if(Object.keys(state.used).length>=TOTAL)finals()}
+function restore(){if(!S)return;delete state.used[S.q.id];save();render();closeQ()}
+
+/* host dialogs */
+function openDlg(html){$('dbox').innerHTML=html;$('dlg').hidden=false;const f=$('dbox').querySelector('button,input');f&&f.focus()}
+function closeDlg(){$('dlg').hidden=true;$('dbox').innerHTML=''}
+let draft=[],armed=false;
+function settings(){
+  draft=state.teams.map(t=>({...t}));armed=false;
+  openDlg(`<h2>Groups &amp; settings</h2><p class="small">One group per pair of students. Groups answer in this order when a question is passed on.</p>
+  <div id="tl"></div><button class="b" id="addT">Add a group</button>
+  <div class="grid4"><label for="sPts">Points per correct answer<input type="number" id="sPts" min="1" value="${state.pts}"></label>
+  <label for="sT1">First try (seconds)<input type="number" id="sT1" min="3" value="${state.times[0]}"></label>
+  <label for="sT2">First steal (seconds)<input type="number" id="sT2" min="3" value="${state.times[1]}"></label>
+  <label for="sT3">Second steal (seconds)<input type="number" id="sT3" min="3" value="${state.times[2]}"></label>
+  <label for="sT4">Third steal (seconds)<input type="number" id="sT4" min="3" value="${state.times[3]}"></label></div>
+  <label class="chk"><input type="checkbox" id="sSnd"${state.sound?' checked':''}> Countdown beeps and buzzer</label>
+  <div class="dacts"><button class="b pri" id="sSave">Save</button><button class="b" id="sCancel">Cancel</button><button class="b warn" id="sNew">New game</button></div>
+  <p class="small">New game sets every score to 0 and puts all ${TOTAL} questions back on the board. Names and settings are kept.</p>`);
+  drawRows();
+}
+function readRows(){draft.forEach((t,i)=>{const el=$('tn'+i);if(el)t.name=el.value})}
+function drawRows(){$('tl').innerHTML=draft.map((t,i)=>`<div class="trow"><span class="g">G${i+1}</span><input type="text" id="tn${i}" value="${esc(t.name)}" aria-label="Name of group ${i+1}"><button data-rm="${i}" aria-label="Remove group ${i+1}"${draft.length<2?' disabled':''}>×</button></div>`).join('')}
+function applySettings(){
+  readRows();
+  state.teams=draft.map((t,i)=>({name:t.name.trim()||'Group '+(i+1),score:t.score||0}));
+  const num=(id,min,d)=>{const v=parseInt($(id).value,10);return isNaN(v)?d:Math.max(min,v)};
+  state.pts=num('sPts',1,1);state.times=[num('sT1',3,60),num('sT2',3,30),num('sT3',3,15),num('sT4',3,8)];
+  state.sound=$('sSnd').checked;if(state.turn>=state.teams.length)state.turn=0;
+}
+function keyList(){
+  const only=$('kOnly')&&$('kOnly').checked;
+  $('kl').innerHTML=CATS.map(c=>{
+    const items=c.qs.map((_,i)=>Q[c.id+(i+1)]).filter(q=>!only||!q.k);
+    if(!items.length)return'';
+    return `<h3 style="--c:${c.c}">${c.sym} · ${c.name}</h3><ol class="kl">${items.map(q=>{const a=ansOf(q);
+      return `<li class="kq"><p><b>${c.sym} ${q.n}.</b> ${q.t}${q.k?'':'<em class="tag">check</em>'}${state.keyOver[q.id]!=null?'<em class="tag">changed</em>':''}</p><div class="kopts">${q.o.map((o,i)=>`<button data-key="${q.id}" data-i="${i}" class="${i===a?'ka':''}" aria-pressed="${i===a}">${L[i]}. ${o}</button>`).join('')}</div></li>`}).join('')}</ol>`}).join('');
+}
+function answerKey(){
+  const nChk=IDS.filter(id=>!Q[id].k).length;
+  openDlg(`<h2>Answer key</h2><p class="small">Keep this on your own screen. The ${nChk} answers tagged “check” come from the protein and enzyme Word quizzes, which had no answer key, so they were filled in for you. Click any option to make it the answer the game accepts.</p>
+  <label class="chk"><input type="checkbox" id="kOnly"> Only show the ${nChk} answers to check</label><div class="dacts"><button class="b" id="kClose">Close</button></div><div id="kl"></div>`);
+  keyList();
+}
+function finals(){
+  const ts=state.teams.map((t,i)=>({...t,i})).sort((a,b)=>b.score-a.score),max=Math.max(1,...ts.map(t=>t.score));
+  let rank=0,prev=null;
+  const rows=ts.map((t,k)=>{if(t.score!==prev){rank=k+1;prev=t.score}return `<div class="st${rank===1&&t.score>0?' first':''}"><span class="r">${rank}</span><span class="n"><b>${esc(t.name)}</b></span><span><span class="bar" style="display:block;width:${Math.max(2,t.score/max*100)}%"></span></span><span class="v">${t.score}</span></div>`}).join('');
+  openDlg(`<h2>Final scores</h2><p class="small">${Object.keys(state.used).length} of ${TOTAL} questions played.</p>${rows}<div class="dacts"><button class="b pri" id="fClose">Back to board</button></div>`);
+}
+
+/* events */
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.q){openQ(t.dataset.q);return}
+  if(t.dataset.turn!=null){state.turn=+t.dataset.turn;save();renderScores();return}
+  if(t.dataset.adj!=null){state.teams[+t.dataset.adj].score+=(+t.dataset.d)*state.pts;save();renderScores();return}
+  if(t.dataset.opt!=null){pick(+t.dataset.opt);return}
+  if(t.dataset.rm!=null){readRows();draft.splice(+t.dataset.rm,1);drawRows();return}
+  if(t.dataset.key){const q=Q[t.dataset.key],i=+t.dataset.i;if(i===q.a)delete state.keyOver[q.id];else state.keyOver[q.id]=i;save();const y=$('dbox').scrollTop;keyList();$('dbox').scrollTop=y;return}
+  switch(t.id){
+    case'bTimer':toggleT();break;
+    case'bCheck':check();break;
+    case'bPass':pass();break;
+    case'bShow':reveal();break;
+    case'bClose':closeQ();break;
+    case'bRestore':restore();break;
+    case'bKey':answerKey();break;
+    case'bSet':settings();break;
+    case'bEnd':finals();break;
+    case'bFull':try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{})}catch(err){}break;
+    case'addT':readRows();draft.push({name:'Group '+(draft.length+1),score:0});drawRows();const el=$('tn'+(draft.length-1));el&&el.focus();break;
+    case'sSave':applySettings();save();render();closeDlg();break;
+    case'sCancel':case'kClose':case'fClose':closeDlg();break;
+    case'sNew':if(!armed){armed=true;t.textContent='Click again to reset scores';break}applySettings();state.teams.forEach(x=>x.score=0);state.used={};state.turn=0;save();render();closeDlg();break;
+  }
+});
+addEventListener('resize',()=>{if(S)fit()});
+document.addEventListener('change',e=>{if(e.target.id==='kOnly')keyList()});
+$('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))closeDlg()});
+document.addEventListener('keydown',e=>{
+  if(!$('dlg').hidden){if(e.key==='Escape')closeDlg();return}
+  if(!S||e.target.matches('input'))return;
+  const k=e.key.toLowerCase();let i='abcd'.indexOf(k);if(i<0)i='1234'.indexOf(k);
+  if(k.length===1&&i>=0){pick(i);e.preventDefault()}
+  else if(k===' '){e.preventDefault();if(!$('bTimer').hidden)toggleT()}
+  else if(k==='enter'){e.preventDefault();if(!$('bCheck').hidden&&S.sel!=null)check();else if(!$('bPass').hidden)pass()}
+  else if(k==='escape'&&S.status!=='running')closeQ();
+});
+
+const start=d=>{
+  const rd=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
+  let s=d&&Array.isArray(d.teams)?d:null;
+  if(!s||!(s.v>=2))s=rd(KEY)||s||rd('fcqb-v1');
+  if(s&&s.v===2){s.pts=1;s.v=3}
+  if(s&&s.v===3){s.times=[...(s.times||[60,30,15]).slice(0,3),8];s.v=4}
+  if(s&&s.v===4&&Array.isArray(s.teams)&&s.teams.length)state=Object.assign(def(),s);
+  else if(s&&s.keyOver)state.keyOver=s.keyOver;
+  $('sub').textContent=`${TOTAL} questions in ${CATS.length} topics, from your quizzes and slides`;
+  render();
+  try{window.claude?.hot?.snapshot?.(()=>state)}catch(e){}
+};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
